@@ -1,24 +1,51 @@
-Rating Product & Sorting Reviews in Amazon
+# Rating Products and Sorting Reviews on Amazon
 
-One of the most important problems in e-commerce is the correct calculation of the points given to the products after sales. 
-The solution to this problem means providing greater customer satisfaction for the e-commerce site, prominence of the product for the sellers and a seamless shopping experience for the buyers. 
-Another problem is the correct ordering of the comments given to the products. 
-Since misleading comments will directly affect the sale of the product, it will cause both financial loss and loss of customers. 
-In the solution of these 2 basic problems, e-commerce site and sellers will increase their sales, while customers will complete their purchasing journey without any problems.
+Calculating a fair product rating and showing the most helpful reviews first.
 
-This dataset, which includes Amazon product data, includes product categories and various metadata.
-The product with the most comments in the electronics category has user ratings and comments.
+## Business problem
 
- Variables:
- - reviewerID - ID of the reviewer, e.g. A2SUAM1J3GNN3B
- - asin - ID of the product, e.g. 0000013714
- - reviewerName - name of the reviewer
- - helpful - helpfulness rating of the review, e.g. 2/3
- - reviewText - text of the review
- - overall - rating of the product
- - summary - summary of the review
- - unixReviewTime - time of the review (unix time)
- - reviewTime - time of the review (raw)
- - day_diff - Değerlendirmeden itibaren geçen gün sayısı
- - helpful_yes - Değerlendirmenin faydalı bulunma sayısı
- - total_vote - Değerlendirmeye verilen oy sayısı
+Two common problems in e-commerce:
+
+1. **Product rating:** a simple average treats a review from three years ago the same as one from last week, although the product, the seller or the shipping may have changed since then.
+2. **Review sorting:** misleading reviews at the top of the page hurt sales and customer trust. Reviews should be ordered by how helpful other customers found them. But "9 of 10 people found this helpful" is less certain than "90 of 100".
+
+## Data
+
+Reviews of the product with the most reviews in Amazon's electronics category.
+
+| Column | Description |
+|---|---|
+| `reviewerName` | Name of the reviewer |
+| `overall` | Star rating (1–5) |
+| `summary` | Short summary of the review |
+| `reviewText` | Text of the review |
+| `day_diff` | Days since the review was written |
+| `helpful_yes` | Number of people who found the review helpful |
+| `total_vote` | Total number of helpfulness votes |
+
+> The dataset is not included in this repository. Save it as `data/amazon_review.csv`.
+
+## Method
+
+**Task 1: time-based weighted average rating.** The reviews are split into five equal-sized groups by their age. Newer groups get larger weights (24%, 22%, 20%, 18% and 16%, from newest to oldest), so the rating reflects the current customer experience more closely. The script compares it with the simple average.
+
+**Task 2: sorting reviews.** Three scores are compared:
+
+| Score | Formula | Problem |
+|---|---|---|
+| Up–down difference | helpful − not helpful | Favours reviews with many votes, even if many are negative |
+| Average | helpful / total votes | 1 of 1 helpful (100%) beats 95 of 100 |
+| **Wilson lower bound** | Lower end of the 95% confidence interval for the share of helpful votes | Rewards a high share **and** enough votes |
+
+Reviews are sorted by the **Wilson lower bound**.
+
+## How to run
+
+```bash
+pip install -r requirements.txt
+python rating_and_sorting.py --data data/amazon_review.csv --top 20
+```
+
+## Tech stack
+
+Python, pandas, SciPy
